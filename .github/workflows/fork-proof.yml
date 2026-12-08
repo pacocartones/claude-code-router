@@ -1,0 +1,25 @@
+# Fork-only proof workflow (303 decision 0024, Q5). Never sent upstream.
+# Runs the project's own core test command on pull requests inside this fork.
+name: fork-proof
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:core
