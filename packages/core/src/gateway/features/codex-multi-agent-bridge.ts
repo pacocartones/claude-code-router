@@ -383,11 +383,11 @@ function flushSseTransform(stream: Transform): void {
 
 export function transformCodexMultiAgentBridgeSseEvent(block: string): string {
   const lines = block.split(/\r?\n/);
-  const dataIndex = lines.findIndex((line) => line.startsWith("data:"));
+  const dataIndex = lines.findIndex((line) => line.startsWith("data: "));
   if (dataIndex < 0) {
     return block;
   }
-  const raw = lines[dataIndex].slice("data:".length).replace(/^ /, "");
+  const raw = lines[dataIndex].slice("data: ".length);
   try {
     const parsed = JSON.parse(raw);
     const transformed = transformCodexMultiAgentBridgeResponseValue(parsed);
