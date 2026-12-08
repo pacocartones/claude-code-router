@@ -151,3 +151,22 @@ test("Codex multi-agent bridge rewrites flattened function SSE events", () => {
   assert.equal(data.item.name, "wait_agent");
   assert.equal(data.item.namespace, "multi_agent_v1");
 });
+
+test("Codex multi-agent bridge rewrites SSE events whose data field has no space after the colon", () => {
+  const event = transformCodexMultiAgentBridgeSseEvent([
+    "event: response.output_item.done",
+    `data:${JSON.stringify({
+      type: "response.output_item.done",
+      item: {
+        arguments: JSON.stringify({ targets: ["agent-1"] }),
+        call_id: "call_wait",
+        name: "multi_agent_v1_wait_agent",
+        type: "function_call"
+      }
+    })}`
+  ].join("\n"));
+
+  const data = JSON.parse(event.split("\n").find((line) => line.startsWith("data:")).slice(5).trim());
+  assert.equal(data.item.name, "wait_agent");
+  assert.equal(data.item.namespace, "multi_agent_v1");
+});
