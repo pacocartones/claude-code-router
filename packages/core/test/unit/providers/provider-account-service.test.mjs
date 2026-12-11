@@ -141,6 +141,39 @@ test("OpenCode Go usage connector maps official windows to remaining percent", a
   assert.equal(result.meters.find((meter) => meter.id === "opencode_go_monthly")?.remaining, 0);
 });
 
+test("http-json connector gives up on an account endpoint that never answers", async (t) => {
+  const previousFetch = globalThis.fetch;
+  const previousTimeout = process.env.CCR_PROVIDER_ACCOUNT_TIMEOUT_MS;
+  process.env.CCR_PROVIDER_ACCOUNT_TIMEOUT_MS = "20";
+  globalThis.fetch = (_input, init) => {
+    const signal = init?.signal;
+    if (!signal) {
+      return Promise.reject(new Error("account request was sent without an abort signal"));
+    }
+    return new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+  };
+  t.after(() => {
+    globalThis.fetch = previousFetch;
+    if (previousTimeout === undefined) {
+      delete process.env.CCR_PROVIDER_ACCOUNT_TIMEOUT_MS;
+    } else {
+      process.env.CCR_PROVIDER_ACCOUNT_TIMEOUT_MS = previousTimeout;
+    }
+  });
+
+  await assert.rejects(
+    testProviderAccountConnector({
+      apiKey: "opencode-go-key",
+      baseUrl: "https://opencode.ai/zen/go/v1",
+      connector: findProviderPreset("opencode-go")?.account?.connectors?.[0],
+      providerName: "OpenCode Go"
+    }),
+    { message: "Account endpoint timed out after 20ms." }
+  );
+});
+
 test("webcontent-json connector uses browser-session handler without provider API key", async (t) => {
   let captured;
   setProviderAccountWebContentFetchHandler(async (request) => {
