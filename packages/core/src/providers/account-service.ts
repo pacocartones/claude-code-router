@@ -113,7 +113,6 @@ const codexRateLimitResetCreditConsumeEndpoint = "https://chatgpt.com/backend-ap
 const codexOauthTokenEndpoint = "https://auth.openai.com/oauth/token";
 const codexOauthClientId = "app_EMoamEEZ73f0CkXaXp7hrann";
 const codexOauthDefaultTimeoutMs = 8_000;
-const providerAccountDefaultTimeoutMs = 8_000;
 const cache = new Map<string, CacheEntry>();
 const codexOauthCache = new Map<string, CodexOauthRefreshResult>();
 const inFlightRefreshes = new Map<string, Promise<ProviderAccountSnapshot | undefined>>();
@@ -1998,30 +1997,12 @@ async function fetchJson(
     requestHeaders["content-type"] = requestHeaders["content-type"] ?? "application/json";
   }
 
-  const timeoutMs = providerAccountTimeoutMs();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetchWithSystemProxy(endpoint, {
-      body: method === "POST" ? JSON.stringify(body ?? {}) : undefined,
-      headers: requestHeaders,
-      method,
-      signal: controller.signal
-    });
-    return await readJsonResponse(response);
-  } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      throw new Error(`Account endpoint timed out after ${timeoutMs}ms.`);
-    }
-    throw error;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function providerAccountTimeoutMs(): number {
-  const parsed = Number(process.env.CCR_PROVIDER_ACCOUNT_TIMEOUT_MS);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : providerAccountDefaultTimeoutMs;
+  const response = await fetchWithSystemProxy(endpoint, {
+    body: method === "POST" ? JSON.stringify(body ?? {}) : undefined,
+    headers: requestHeaders,
+    method
+  });
+  return await readJsonResponse(response);
 }
 
 async function readJsonResponse(response: Response): Promise<unknown> {
